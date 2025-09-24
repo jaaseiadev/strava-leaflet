@@ -1,0 +1,49 @@
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+html, body, #root {
+  height: 100%;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+}
+.content {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  height: 100%;
+}
+.sidebar {
+  padding: 12px;
+  overflow: auto;
+  border-right: 1px solid #eee;
+}
+.sidebar fieldset {
+  margin-bottom: 12px;
+}
+.sidebar .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.map {
+  height: calc(100vh - 49px);
+}
+.error {
+  color: #b00020;
+  margin-top: 8px;
+}
