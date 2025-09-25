@@ -153,11 +153,19 @@ function App() {
               <GeoJSON
                 key={JSON.stringify(geojson)?.length}
                 data={geojson}
-                style={() => ({
-                  color: '#ff0000', // red
-                  weight: 3,
-                  opacity: 0.9,
-                })}
+                style={feature => {
+                  // Per-sport color: Walk=bold orange, Run=red, Ride=bold blue
+                  const t = feature?.properties?.type || ''
+                  let color = '#888888'
+                  if (t === 'Walk') color = '#0066ff' // bold blue
+                  else if (t === 'Run') color = '#ff6600' // brighter orange
+                  else if (t === 'Ride') color = '#ff9900' // bright bold orange
+                  return {
+                    color,
+                    weight: 3,
+                    opacity: 0.9,
+                  }
+                }}
               />
             ) : null}
           </MapContainer>
