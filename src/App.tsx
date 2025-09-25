@@ -253,12 +253,6 @@ function App() {
               <GeoJSON
                 key={JSON.stringify(geojson)?.length}
                 data={geojson}
-                style={() => ({ color: 'orange', weight: 3, opacity: 0.8 })}
-              />
-            ) : null}
-            {geojson ? (
-              <GeoJSON
-                data={geojson}
                 style={() => ({
                   color: '#ff0000', // red
                   weight: 3,
