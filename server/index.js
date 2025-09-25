@@ -144,8 +144,11 @@ app.get('/api/auth/callback', async (req, res) => {
       grant_type: 'authorization_code',
     })
     req.session.stravaToken = resp.data
+    const base = process.env.PUBLIC_APP_URL || 'http://localhost:5173'
     const returnTo = req.session.returnTo || '/'
-    res.redirect(returnTo)
+    // clear the stored value so it's not reused
+    req.session.returnTo = undefined
+    res.redirect(new URL(returnTo, base).toString())
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error(err?.response?.data || err?.message)
@@ -249,6 +252,12 @@ app.get('/api/activities', async (req, res) => {
 })
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }))
+
+// Redirect server root to the frontend app to avoid "Cannot GET /"
+app.get('/', (_req, res) => {
+  const base = process.env.PUBLIC_APP_URL || 'http://localhost:5173'
+  res.redirect(base)
+})
 
 app.listen(PORT, () => {
   // eslint-disable-next-line no-console

@@ -45,6 +45,12 @@ function BoundsFetcher({ onChange }: { onChange: (bbox: number[] | null) => void
 }
 
 function App() {
+  // Philippines bounds and center
+  const PH_BOUNDS: [[number, number], [number, number]] = [
+    [4.5, 116.5], // southwest [lat, lng]
+    [21.5, 127],  // northeast [lat, lng]
+  ]
+  const PH_CENTER: [number, number] = [12.8797, 121.774] // approx geographic center
   const { status, refresh } = useAuth()
   const [filters, setFilters] = useState<Filters>({
     sports: ['Run', 'Ride'],
@@ -234,7 +240,13 @@ function App() {
         </div>
 
         <div className="map">
-          <MapContainer center={[37.7749, -122.4194]} zoom={12} style={{ height: '100%', width: '100%' }}>
+          <MapContainer
+            center={PH_CENTER}
+            zoom={6}
+            maxBounds={PH_BOUNDS}
+            maxBoundsViscosity={0.9}
+            style={{ height: '100%', width: '100%' }}
+          >
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
             <BoundsFetcher onChange={(b) => (boundsRef.current = b)} />
             {geojson ? (
