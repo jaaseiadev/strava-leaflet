@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet'
+import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet.heat'
 
 type Athlete = { id: number; username: string; firstname: string; lastname: string }
 type AuthStatus = { authenticated: boolean; athlete: Athlete | null }
@@ -41,6 +43,7 @@ function App() {
   const [geojson, setGeojson] = useState<any | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [heatmapOn, setHeatmapOn] = useState(false)
   // Removed boundsRef, map bounds, and privacy
 
   const queryString = useMemo(() => {
@@ -87,6 +90,45 @@ function App() {
     await fetch('/api/auth/logout', { method: 'POST' })
     await refresh()
     setGeojson(null)
+  }
+
+  // Build heatmap points from current GeoJSON and selected sports
+  const heatPoints = useMemo(() => {
+    if (!geojson?.features) return [] as Array<[number, number, number]>
+    const allowed = new Set(filters.sports)
+    const pts: Array<[number, number, number]> = []
+    const sampleStep = 3 // take every 3rd point for performance
+    for (const f of geojson.features) {
+      const t = f?.properties?.type
+      if (!allowed.has(t)) continue
+      if (f.geometry?.type === 'LineString') {
+        const coords: [number, number][] = f.geometry.coordinates
+        for (let i = 0; i < coords.length; i += sampleStep) {
+          const [lng, lat] = coords[i]
+          // heat expects [lat, lng, intensity]
+          pts.push([lat, lng, 0.6])
+        }
+      }
+    }
+    return pts
+  }, [geojson, filters.sports])
+
+  function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
+    const map = useMap()
+    useEffect(() => {
+      if (!points?.length) return
+      const heat = (L as any).heatLayer(points, {
+        radius: 20,
+        blur: 25,
+        maxZoom: 18,
+        minOpacity: 0.3,
+      })
+      heat.addTo(map)
+      return () => {
+        heat.remove()
+      }
+    }, [map, points])
+    return null
   }
 
   return (
@@ -137,6 +179,16 @@ function App() {
           <button onClick={fetchActivities} disabled={!status.authenticated || loading}>
             {loading ? 'Loading…' : 'Refresh'}
           </button>
+          <div className="row">
+            <label>
+              <input
+                type="checkbox"
+                checked={heatmapOn}
+                onChange={(e) => setHeatmapOn(e.target.checked)}
+              />
+              <span style={{ marginLeft: 6 }}>Heatmap mode (uses selected sports)</span>
+            </label>
+          </div>
           {error ? <div className="error">{error}</div> : null}
         </div>
 
@@ -149,7 +201,7 @@ function App() {
             style={{ height: '100%', width: '100%' }}
           >
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-            {geojson ? (
+            {!heatmapOn && geojson ? (
               <GeoJSON
                 key={JSON.stringify(geojson)?.length}
                 data={geojson}
@@ -168,6 +220,7 @@ function App() {
                 }}
               />
             ) : null}
+            {heatmapOn && heatPoints.length ? <HeatLayer points={heatPoints} /> : null}
           </MapContainer>
         </div>
       </div>
